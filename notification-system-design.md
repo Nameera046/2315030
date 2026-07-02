@@ -11,12 +11,9 @@ Notification Structure
 Each notification contains the following fields:
 
 id – Unique notification ID.
-studentId – ID of the student.
-title – Title of the notification.
+type – Type of notification such as Placement, Result, or Event.
 message – Detailed notification message.
-notificationType – Type of notification such as Placement, Result, or Event.
-isRead – Shows whether the notification has been read or not.
-createdAt – Date and time when the notification was created.
+TimeStamp – Date and time when the notification was created.
 
 Example:
 
