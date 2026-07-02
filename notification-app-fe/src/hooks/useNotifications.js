@@ -1,20 +1,43 @@
-import { useState, useEffect } from "react";
-import { fetchNotifications } from "../apis/notifications";
+import {useEffect,useState} from "react";
+import {getNotifications} from "../api/notifications";
 
-export function useNotifications() {
-  const [notifications, setNotifications] = useState([]);
-  const [total, setTotal] = useState(0);
+function useNotifications(){
 
-  useEffect(() => {
-    const load = async () => {
-      const data = await fetchNotifications();
-      setNotifications(data.notifications ?? []);
+    const [notifications,setNotifications]=useState([]);
+    const [loading,setLoading]=useState(true);
+    const [error,setError]=useState("");
+
+    const fetchNotifications=async()=>{
+        try{
+            setLoading(true);
+
+            const data=await getNotifications();
+
+            const updated=data.map(notification=>({
+                ...notification,
+                viewed:false
+            }));
+
+            setNotifications(updated);
+            setError("");
+        }catch(error){
+            setError(error.message);
+        }finally{
+            setLoading(false);
+        }
     };
 
-    load();
-  }, [notifications]);
+    useEffect(()=>{
+        fetchNotifications();
+    },[]);
 
-  const totalPages = 0;
-
-  return { notifications, total, totalPages, loading: false, error: true };
+    return{
+        notifications,
+        setNotifications,
+        loading,
+        error,
+        refreshNotifications:fetchNotifications
+    };
 }
+
+export default useNotifications;

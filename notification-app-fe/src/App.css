@@ -1,0 +1,30 @@
+body{
+    margin:0;
+    padding:0;
+    font-family:Arial,Helvetica,sans-serif;
+    background:#f5f5f5;
+}
+
+.App{
+    padding:20px;
+}
+
+h1,h2,h3{
+    margin:0;
+}
+
+.MuiCard-root{
+    transition:0.3s;
+}
+
+.MuiCard-root:hover{
+    transform:scale(1.02);
+}
+
+.MuiButton-root{
+    text-transform:none!important;
+}
+
+.MuiChip-root{
+    font-weight:bold;
+}

@@ -1,86 +1,198 @@
-import { useState } from "react";
+import {useState,useEffect} from "react";
 import {
-  Alert,
-  Badge,
-  Box,
-  CircularProgress,
-  Divider,
-  Pagination,
-  Stack,
-  Typography,
+    Container,
+    Typography,
+    Card,
+    CardContent,
+    Button,
+    Chip,
+    Grid,
+    CircularProgress,
+    Alert
 } from "@mui/material";
-import NotificationsIcon from "@mui/icons-material/Notifications";
 
-import { NotificationCard } from "../components/NotificationCard";
-import { NotificationFilter } from "../components/NotificationFilter";
-import { useNotifications } from "../hooks/useNotifications";
+import NotificationFilter from "../components/NotificationFilter";
+import useNotifications from "../hooks/useNotifications";
+import {deleteNotification,markAsRead} from "../api/notifications";
 
-export function NotificationsPage() {
-  const [filter, setFilter] = useState();
-  const [page, setPage] = useState("1");
+function NotificationsPage(){
 
-  const { notifications, totalPages, loading, error } = useNotifications();
+    const {
+        notifications,
+        setNotifications,
+        loading,
+        error
+    }=useNotifications();
 
-  const unreadCount = 2;
+    const [displayNotifications,setDisplayNotifications]=useState([]);
+    const [notificationType,setNotificationType]=useState("All");
+    const [topN,setTopN]=useState(10);
 
-  const handleFilterChange = (newFilter) => {
+    const priorityWeight={
+        Placement:3,
+        Result:2,
+        Event:1
+    };
 
-  };
+    useEffect(()=>{
+        filterNotifications(notificationType);
+    },[notifications]);
 
-  const handlePageChange = (_, newPage) => {
+    const filterNotifications=(type)=>{
+        setNotificationType(type);
 
-  };
+        if(type==="All"){
+            setDisplayNotifications(notifications);
+            return;
+        }
 
-  return (
-    <Box sx={{ maxWidth: 720, mx: "auto", px: 2, py: 4 }}>
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
-        <Badge badgeContent={unreadCount} color="primary" max={99}>
-          <NotificationsIcon sx={{ fontSize: 28 }} />
-        </Badge>
-        <Typography variant="h5" fontWeight={700}>
-          Notifications
-        </Typography>
-      </Stack>
+        const filtered=notifications.filter(notification=>notification.Type===type);
+        setDisplayNotifications(filtered);
+    };
 
-      <Divider sx={{ mb: 3 }} />
+    const showPriorityNotifications=()=>{
+        const sorted=[...notifications].sort((a,b)=>{
+            if(priorityWeight[b.Type]!==priorityWeight[a.Type]){
+                return priorityWeight[b.Type]-priorityWeight[a.Type];
+            }
 
-      <Box sx={{ marginBottom: 3 }}>
-        <NotificationFilter value={filter} onChange={handleFilterChange} />
-      </Box>
+            return new Date(b.Timestamp)-new Date(a.Timestamp);
+        });
 
-      {true && (
-        <Box display="flex" justifyContent="center" py={6}>
-          <CircularProgress />
-        </Box>
-      )}
+        setDisplayNotifications(sorted.slice(0,topN));
+    };
 
-      {!loading && error && (
-        <Alert severity="error">Failed to load notifications: {error}</Alert>
-      )}
+    const showAllNotifications=()=>{
+        filterNotifications(notificationType);
+    };
 
-      {loading && !error && notifications.length == "0" && (
-        <Alert severity="info">Something message</Alert>
-      )}
+    const handleRead=async(id)=>{
+        await markAsRead(id);
 
-      {loading && !error && notifications.length > 0 && (
-        <Stack spacing={1.5}>
-          {notifications.map((n) => (
-            <></>
-          ))}
-        </Stack>
-      )}
+        const updated=notifications.map(notification=>
+            notification.ID===id
+                ?{
+                    ...notification,
+                    viewed:true
+                }
+                :notification
+        );
 
-      {!loading && (
-        <Box display="flex" justifyContent="center" mt={4}>
-          <Pagination
-            count={totalPages}
-            page={page}
-            onChange={handlePageChange}
-            color="primary"
-            shape="rounded"
-          />
-        </Box>
-      )}
-    </Box>
-  );
+        setNotifications(updated);
+    };
+
+    const handleDelete=async(id)=>{
+        await deleteNotification(id);
+
+        const updated=notifications.filter(notification=>notification.ID!==id);
+
+        setNotifications(updated);
+    };
+
+    if(loading){
+        return(
+            <Container sx={{mt:5,textAlign:"center"}}>
+                <CircularProgress/>
+                <Typography sx={{mt:2}}>
+                    Loading Notifications...
+                </Typography>
+            </Container>
+        );
+    }
+
+    if(error){
+        return(
+            <Container sx={{mt:5}}>
+                <Alert severity="error">
+                    {error}
+                </Alert>
+            </Container>
+        );
+    }
+
+    return(
+        <Container sx={{mt:5}}>
+            <Typography
+                variant="h4"
+                align="center"
+                gutterBottom
+            >
+                Notification Dashboard
+            </Typography>
+
+            <NotificationFilter
+                notificationType={notificationType}
+                setNotificationType={filterNotifications}
+                topN={topN}
+                setTopN={setTopN}
+                showAllNotifications={showAllNotifications}
+                showPriorityNotifications={showPriorityNotifications}
+            />
+
+            <Grid container spacing={2}>
+                {displayNotifications.map(notification=>(
+                    <Grid
+                        item
+                        xs={12}
+                        md={6}
+                        key={notification.ID}
+                    >
+                        <Card>
+                            <CardContent>
+                                <Typography variant="h6">
+                                    {notification.Type}
+                                </Typography>
+
+                                <Typography sx={{mt:1}}>
+                                    {notification.Message}
+                                </Typography>
+
+                                <Typography
+                                    color="text.secondary"
+                                    sx={{mt:1}}
+                                >
+                                    {notification.Timestamp}
+                                </Typography>
+
+                                <Chip
+                                    sx={{mt:2}}
+                                    label={notification.viewed?"Viewed":"New"}
+                                    color={notification.viewed?"default":"success"}
+                                />
+
+                                <Grid
+                                    container
+                                    spacing={2}
+                                    sx={{mt:2}}
+                                >
+                                    {!notification.viewed&&(
+                                        <Grid item>
+                                            <Button
+                                                variant="contained"
+                                                onClick={()=>handleRead(notification.ID)}
+                                            >
+                                                Mark as Viewed
+                                            </Button>
+                                        </Grid>
+                                    )}
+
+                                    <Grid item>
+                                        <Button
+                                            color="error"
+                                            variant="outlined"
+                                            onClick={()=>handleDelete(notification.ID)}
+                                        >
+                                            Delete
+                                        </Button>
+                                    </Grid>
+                                </Grid>
+                            </CardContent>
+                        </Card>
+                    </Grid>
+                ))}
+            </Grid>
+        </Container>
+    );
 }
+
+export default NotificationsPage;
